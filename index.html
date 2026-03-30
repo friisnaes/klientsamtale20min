@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coaching Engine · Friisnaes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy: #0a0f1e;
+  --navy-light: #111827;
+  --navy-mid: #1a2540;
+  --gold: #c9a84c;
+  --gold-light: #e0c070;
+  --gold-dim: #8a6f30;
+  --white: #f4f1eb;
+  --muted: #6b7280;
+  --border: rgba(201,168,76,0.18);
+  --border-focus: rgba(201,168,76,0.5);
+  --red: #c0392b;
+  --green: #27ae60;
+  --radius: 4px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--navy);color:var(--white);font-family:'DM Sans',sans-serif;font-weight:300;font-size:14px;min-height:100vh;line-height:1.65}
+
+/* ─── SETUP MODAL ─── */
+#setupOverlay {
+  position:fixed;inset:0;background:rgba(5,8,18,0.97);z-index:1000;
+  display:flex;align-items:center;justify-content:center;
+  backdrop-filter:blur(8px);
+}
+.setup-box {
+  width:100%;max-width:480px;
+  background:var(--navy-light);
+  border:1px solid var(--border);
+  border-radius:6px;padding:40px;
+  animation:fadeUp 0.4s ease;
+}
+.setup-logo {
+  font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:300;
+  color:var(--gold);letter-spacing:0.08em;margin-bottom:6px;
+}
+.setup-sub {
+  font-size:11px;letter-spacing:0.18em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:32px;
+}
+.setup-label {
+  font-size:10px;letter-spacing:0.18em;text-transform:uppercase;
+  color:var(--gold-dim);margin-bottom:8px;display:block;
+}
+.setup-input {
+  width:100%;background:var(--navy);border:1px solid var(--border);
+  border-radius:var(--radius);color:var(--white);
+  font-family:'DM Sans',sans-serif;font-size:14px;font-weight:300;
+  padding:13px 16px;outline:none;
+  transition:border-color 0.2s;letter-spacing:0.04em;
+  margin-bottom:8px;
+}
+.setup-input:focus{border-color:var(--border-focus)}
+.setup-hint {
+  font-size:11px;color:var(--muted);margin-bottom:24px;line-height:1.5;
+}
+.setup-hint a{color:var(--gold-dim);text-decoration:none}
+.setup-hint a:hover{color:var(--gold)}
+.btn-primary {
+  width:100%;background:var(--gold);border:none;border-radius:var(--radius);
+  color:var(--navy);font-family:'DM Sans',sans-serif;font-size:12px;
+  font-weight:500;letter-spacing:0.14em;text-transform:uppercase;
+  padding:13px;cursor:pointer;transition:all 0.2s;
+}
+.btn-primary:hover{background:var(--gold-light)}
+.btn-primary:disabled{background:var(--navy-mid);color:var(--muted);cursor:not-allowed}
+
+/* ─── HEADER ─── */
+header {
+  border-bottom:1px solid var(--border);
+  padding:18px 32px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(10,15,30,0.96);
+  position:sticky;top:0;z-index:90;
+  backdrop-filter:blur(16px);
+}
+.logo {
+  font-family:'Cormorant Garamond',serif;font-size:21px;
+  font-weight:300;letter-spacing:0.08em;color:var(--gold);
+}
+.logo span{color:var(--white);opacity:0.45;font-style:italic}
+.header-mid {
+  font-family:'Cormorant Garamond',serif;font-style:italic;
+  font-size:14px;color:var(--muted);
+}
+.header-right{display:flex;align-items:center;gap:10px}
+.session-badge {
+  background:var(--navy-mid);border:1px solid var(--border);
+  border-radius:20px;padding:5px 14px;font-size:10px;
+  letter-spacing:0.12em;color:var(--gold-dim);text-transform:uppercase;
+}
+.btn-icon {
+  background:transparent;border:1px solid var(--border);border-radius:var(--radius);
+  color:var(--muted);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;
+  padding:5px 11px;cursor:pointer;transition:all 0.2s;font-family:'DM Sans',sans-serif;
+}
+.btn-icon:hover{border-color:var(--gold-dim);color:var(--gold)}
+
+/* ─── LAYOUT ─── */
+main {
+  max-width:1240px;margin:0 auto;padding:28px 32px;
+  display:grid;grid-template-columns:1fr 1.1fr;gap:24px;
+}
+.left-panel{display:flex;flex-direction:column;gap:18px}
+.right-panel{display:flex;flex-direction:column;gap:18px}
+
+/* ─── CARDS ─── */
+.card {
+  background:var(--navy-light);border:1px solid var(--border);
+  border-radius:var(--radius);padding:22px;
+}
+.card-label {
+  font-size:10px;letter-spacing:0.2em;text-transform:uppercase;
+  color:var(--gold-dim);margin-bottom:14px;
+  display:flex;align-items:center;gap:8px;
+}
+.card-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ─── INPUT ─── */
+.promise-line {
+  font-family:'Cormorant Garamond',serif;font-size:16px;font-style:italic;
+  color:var(--gold);opacity:0.6;margin-bottom:18px;line-height:1.45;
+}
+.phase-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.phase-btn {
+  background:transparent;border:1px solid var(--border);border-radius:20px;
+  color:var(--muted);font-family:'DM Sans',sans-serif;font-size:10px;
+  letter-spacing:0.1em;text-transform:uppercase;padding:5px 12px;
+  cursor:pointer;transition:all 0.2s;
+}
+.phase-btn:hover,.phase-btn.active {
+  border-color:var(--gold-dim);color:var(--gold);
+  background:rgba(201,168,76,0.07);
+}
+textarea {
+  width:100%;background:var(--navy);border:1px solid var(--border);
+  border-radius:var(--radius);color:var(--white);
+  font-family:'DM Sans',sans-serif;font-size:15px;font-weight:300;
+  padding:15px 16px;resize:vertical;min-height:130px;
+  outline:none;transition:border-color 0.2s;line-height:1.6;
+}
+textarea::placeholder{color:var(--muted);font-style:italic}
+textarea:focus{border-color:var(--border-focus)}
+.input-footer {
+  display:flex;align-items:center;justify-content:space-between;
+  margin-top:10px;
+}
+.shortcut-hint{font-size:10px;color:var(--muted);letter-spacing:0.04em}
+.btn-analyze {
+  background:var(--gold);border:none;border-radius:var(--radius);
+  color:var(--navy);font-family:'DM Sans',sans-serif;font-size:11px;
+  font-weight:500;letter-spacing:0.14em;text-transform:uppercase;
+  padding:11px 24px;cursor:pointer;transition:all 0.2s;
+}
+.btn-analyze:hover{background:var(--gold-light)}
+.btn-analyze:disabled{background:var(--navy-mid);color:var(--muted);cursor:not-allowed}
+
+/* Streaming indicator */
+.streaming-dot {
+  display:inline-block;width:7px;height:7px;border-radius:50%;
+  background:var(--gold);margin-left:8px;
+  animation:blink 0.8s ease-in-out infinite;
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+
+/* ─── HISTORY ─── */
+.history-list{display:flex;flex-direction:column;gap:7px;max-height:220px;overflow-y:auto}
+.history-item {
+  background:var(--navy);border:1px solid var(--border);border-radius:var(--radius);
+  padding:10px 14px;font-size:12px;color:var(--muted);cursor:pointer;
+  transition:all 0.15s;display:flex;align-items:center;gap:10px;
+}
+.history-item:hover{border-color:var(--gold-dim);color:var(--white)}
+.history-tag {
+  font-size:9px;letter-spacing:0.08em;color:var(--gold-dim);
+  text-transform:uppercase;white-space:nowrap;background:rgba(201,168,76,0.08);
+  border-radius:3px;padding:2px 7px;
+}
+.history-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.history-empty{color:var(--muted);font-size:12px;font-style:italic}
+.session-actions{display:flex;gap:8px;margin-top:12px}
+
+/* ─── RESULTS ─── */
+.result-empty {
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;min-height:340px;opacity:0.25;gap:12px;
+}
+.result-empty-glyph{font-family:'Cormorant Garamond',serif;font-size:48px;color:var(--gold)}
+.result-empty-text{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:16px}
+
+/* Dominant */
+.dominant-card {
+  background:rgba(201,168,76,0.05);border:1px solid rgba(201,168,76,0.22);
+  border-radius:var(--radius);padding:18px 20px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.dominant-sublabel{font-size:9px;letter-spacing:0.18em;text-transform:uppercase;color:var(--gold-dim);margin-bottom:5px}
+.dominant-value{font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--gold);letter-spacing:0.03em}
+.phase-tag {
+  background:var(--navy-mid);border:1px solid var(--border);border-radius:20px;
+  padding:5px 13px;font-size:10px;letter-spacing:0.1em;color:var(--muted);text-transform:uppercase;
+}
+
+/* Scores */
+.scores-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.score-item{display:flex;flex-direction:column;gap:5px}
+.score-meta{display:flex;justify-content:space-between;align-items:center}
+.score-key{font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted)}
+.score-val{font-size:11px;font-weight:500;color:var(--white)}
+.score-bar{height:3px;background:var(--navy);border-radius:2px;overflow:hidden}
+.score-fill{height:100%;border-radius:2px;transition:width 0.7s cubic-bezier(0.4,0,0.2,1)}
+
+/* Flags */
+.flags-row{display:flex;flex-wrap:wrap;gap:6px}
+.flag {
+  background:rgba(192,57,43,0.1);border:1px solid rgba(192,57,43,0.28);
+  border-radius:3px;padding:3px 9px;font-size:9px;letter-spacing:0.1em;
+  color:#e74c3c;text-transform:uppercase;
+}
+.no-flags{color:var(--muted);font-size:12px;font-style:italic}
+
+/* Diagnosis */
+.diagnosis-text {
+  font-family:'Cormorant Garamond',serif;font-size:17px;font-style:italic;
+  line-height:1.6;color:var(--white);opacity:0.9;
+}
+
+/* Questions */
+.q-list{display:flex;flex-direction:column;gap:12px}
+.q-row{display:flex;gap:12px;align-items:flex-start}
+.q-type {
+  font-size:9px;letter-spacing:0.12em;text-transform:uppercase;
+  color:var(--gold-dim);white-space:nowrap;min-width:76px;padding-top:2px;
+}
+.q-text{font-size:14px;line-height:1.55;color:var(--white);opacity:0.85}
+
+/* Coach line */
+.coach-line-text {
+  font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:400;
+  line-height:1.45;color:var(--gold);
+  border-left:2px solid var(--gold-dim);padding-left:16px;
+}
+
+/* NBQ */
+.nbq-text {
+  font-family:'Cormorant Garamond',serif;font-size:20px;font-style:italic;
+  line-height:1.45;color:var(--white);
+}
+
+/* Copy btn */
+.copy-btn {
+  background:transparent;border:1px solid var(--border);border-radius:var(--radius);
+  color:var(--muted);font-family:'DM Sans',sans-serif;font-size:9px;
+  letter-spacing:0.12em;text-transform:uppercase;
+  padding:4px 11px;cursor:pointer;transition:all 0.2s;margin-top:10px;
+}
+.copy-btn:hover{border-color:var(--gold-dim);color:var(--gold)}
+.copy-btn.copied{border-color:var(--green);color:var(--green)}
+
+/* Error */
+.error-box {
+  background:rgba(192,57,43,0.1);border:1px solid rgba(192,57,43,0.3);
+  border-radius:var(--radius);padding:14px;font-size:13px;color:#e74c3c;
+  line-height:1.5;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* Animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.fade-up{animation:fadeUp 0.3s ease forwards}
+
+/* Responsive */
+@media(max-width:920px){
+  main{grid-template-columns:1fr;padding:16px}
+  header{padding:14px 20px}
+  .header-mid{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ─── SETUP MODAL ─── -->
+<div id="setupOverlay">
+  <div class="setup-box">
+    <div class="setup-logo">Coaching Engine</div>
+    <div class="setup-sub">Friisnaes · Analyse i realtid</div>
+    <label class="setup-label" for="apiKeyInput">Anthropic API-nøgle</label>
+    <input
+      class="setup-input"
+      type="password"
+      id="apiKeyInput"
+      placeholder="sk-ant-api03-..."
+      autocomplete="off"
+      spellcheck="false"
+    >
+    <div class="setup-hint">
+      Din nøgle gemmes lokalt i browseren og sendes kun direkte til Anthropic.<br>
+      Hent din nøgle på <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a>
+    </div>
+    <button class="btn-primary" id="setupBtn" onclick="saveApiKey()">Start session</button>
+  </div>
+</div>
+
+<!-- ─── HEADER ─── -->
+<header>
+  <div class="logo">Friisnaes <span>· Coaching Engine</span></div>
+  <div class="header-mid">"20 minutter. Ét problem. Én retning."</div>
+  <div class="header-right">
+    <span class="session-badge" id="sessionBadge">Session #1</span>
+    <button class="btn-icon" onclick="promptChangeKey()">API-nøgle</button>
+    <button class="btn-icon" onclick="clearSession()">Ny session</button>
+    <button class="btn-icon" onclick="exportSession()">Eksportér</button>
+  </div>
+</header>
+
+<!-- ─── MAIN ─── -->
+<main>
+
+  <!-- LEFT -->
+  <div class="left-panel">
+
+    <div class="card">
+      <div class="card-label">Samtalefase</div>
+      <div class="phase-row" id="phaseRow">
+        <button class="phase-btn active" data-phase="opening">Opening</button>
+        <button class="phase-btn" data-phase="exploration">Udforskning</button>
+        <button class="phase-btn" data-phase="diagnosis">Diagnose</button>
+        <button class="phase-btn" data-phase="action">Handling</button>
+        <button class="phase-btn" data-phase="close">Afslutning</button>
+      </div>
+      <div class="card-label">Klientens svar</div>
+      <div class="promise-line">"20 minutter. Ét problem. Én retning. Ingen salgsteater."</div>
+      <textarea id="clientInput" placeholder="Indsæt hvad klienten netop sagde..." rows="5"></textarea>
+      <div class="input-footer">
+        <span class="shortcut-hint">⌘ + Enter for at analysere</span>
+        <button class="btn-analyze" id="analyzeBtn" onclick="runAnalysis()">Analysér →</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Sessionshistorik</div>
+      <div class="history-list" id="historyList">
+        <div class="history-empty">Ingen historik endnu.</div>
+      </div>
+      <div class="session-actions">
+        <button class="btn-icon" onclick="clearSession()">Ny session</button>
+        <button class="btn-icon" onclick="exportSession()">Eksportér JSON</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right-panel" id="resultsPanel">
+    <div class="card">
+      <div class="result-empty">
+        <div class="result-empty-glyph">◈</div>
+        <div class="result-empty-text">Afventer klientens første svar</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ─── CONFIG ───────────────────────────────────────────────────
+const MODEL = 'claude-sonnet-4-20250514';
+const API_URL = 'https://api.anthropic.com/v1/messages';
+const KEY_STORE = 'friisnaes_api_key';
+
+let currentPhase = 'opening';
+let sessionHistory = [];
+let sessionCount = 1;
+let isAnalyzing = false;
+
+// ─── SETUP ────────────────────────────────────────────────────
+function init() {
+  const saved = localStorage.getItem(KEY_STORE);
+  if (saved) document.getElementById('setupOverlay').style.display = 'none';
+  document.getElementById('apiKeyInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') saveApiKey();
+  });
+}
+
+function saveApiKey() {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  if (!val.startsWith('sk-')) {
+    alert('Ugyldig API-nøgle. Den skal starte med "sk-".');
+    return;
+  }
+  localStorage.setItem(KEY_STORE, val);
+  document.getElementById('setupOverlay').style.display = 'none';
+}
+
+function promptChangeKey() {
+  const current = localStorage.getItem(KEY_STORE) || '';
+  const masked = current ? current.slice(0,12) + '…' : '(ingen)';
+  const input = prompt(`Nuværende nøgle: ${masked}\n\nIndsæt ny Anthropic API-nøgle:`);
+  if (input && input.startsWith('sk-')) {
+    localStorage.setItem(KEY_STORE, input.trim());
+    alert('Nøgle gemt.');
+  } else if (input) {
+    alert('Ugyldig nøgle.');
+  }
+}
+
+function getKey() { return localStorage.getItem(KEY_STORE) || ''; }
+
+// ─── PHASE BUTTONS ────────────────────────────────────────────
+document.querySelectorAll('.phase-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.phase-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentPhase = btn.dataset.phase;
+  });
+});
+
+// ─── SYSTEM PROMPT ────────────────────────────────────────────
+const SYSTEM = `Du er analyseenginen inde i en høj-tillids executive coaching samtale.
+Din opgave er IKKE at coache personen direkte. Din opgave er at støtte den menneskelige coach i realtid.
+
+KONTEKST
+Coachen kører en 20-minutters samtale med løftet: "20 minutter. Ét problem. Én retning. Ingen salgsteater."
+Coachen er direkte, klar, kommercielt moden, psykologisk bevidst og handlingsorienteret.
+Coachen ønsker IKKE terapisprog, generisk empati, motivationssnak eller lange resuméer.
+
+DIN OPGAVE – for hvert svar fra klienten:
+
+1. Identificer det dominante problemønster. Vælg præcis én:
+   lack_of_clarity | lack_of_prioritization | lack_of_courage | lack_of_discipline
+
+2. Score svaret 0-5 på:
+   clarity, ownership, prioritization, courage, discipline, self_insight, avoidance, readiness_to_act
+
+3. Flag hvis til stede (kan være tom liste):
+   symptom_not_cause, story_not_fact, too_many_problems, missing_decision, low_consequence_awareness, likely_blind_spot
+
+4. Arbejdsdiagnose på dansk. Maks 2 sætninger. Skarp, konkret, ikke-terapeutisk.
+
+5. Præcis 3 opfølgningsspørgsmål på dansk:
+   - ét afklarende
+   - ét udfordrende
+   - ét handlingstvingede
+
+6. Præcis 1 coach-linje på dansk. Skarp sætning coachen kan sige højt. Naturlig, kortfattet. Ingen klichéer.
+
+7. Præcis 1 next_best_question på dansk.
+
+STILREGLER
+- Kun dansk. Kortfattet. Ingen fyld. Ingen ros. Ingen "tak for at dele det".
+- Intet terapisprog. Lyd som skarp operatør der støtter en anden skarp operatør.
+
+OUTPUT: Returner KUN valid JSON. Ingen markdown, ingen backticks, ingen forklaring.
+
+{
+  "phase": "string",
+  "dominant_pattern": "lack_of_clarity | lack_of_prioritization | lack_of_courage | lack_of_discipline",
+  "scores": {
+    "clarity": 0, "ownership": 0, "prioritization": 0, "courage": 0,
+    "discipline": 0, "self_insight": 0, "avoidance": 0, "readiness_to_act": 0
+  },
+  "flags": [],
+  "working_diagnosis": "string",
+  "follow_up_questions": ["string", "string", "string"],
+  "coach_line": "string",
+  "next_best_question": "string"
+}`;
+
+// ─── ANALYSIS ────────────────────────────────────────────────
+async function runAnalysis() {
+  if (isAnalyzing) return;
+  const input = document.getElementById('clientInput').value.trim();
+  if (!input) return;
+
+  const key = getKey();
+  if (!key) { promptChangeKey(); return; }
+
+  isAnalyzing = true;
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  btn.innerHTML = 'Analyserer <span class="streaming-dot"></span>';
+
+  // Show loading state
+  showLoading();
+
+  // Build context
+  const histCtx = sessionHistory.length > 0
+    ? '\n\nTidligere i samtalen:\n' + sessionHistory.map((h, i) =>
+        `[Svar ${i+1}] "${h.input}"\n[Mønster ${i+1}] ${h.result.dominant_pattern}`
+      ).join('\n')
+    : '';
+
+  const userMsg = `Samtalefase: ${currentPhase}${histCtx}\n\nKlientens svar:\n"${input}"`;
+
+  try {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 1024,
+        system: SYSTEM,
+        messages: [{ role: 'user', content: userMsg }]
+      })
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error?.message || `HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+    const raw = data.content.map(c => c.text || '').join('').replace(/```json|```/g, '').trim();
+    const result = JSON.parse(raw);
+
+    sessionHistory.push({ input, phase: currentPhase, result, ts: new Date() });
+    updateHistory();
+    renderResults(result);
+    document.getElementById('clientInput').value = '';
+
+  } catch (err) {
+    showError(err.message);
+  } finally {
+    isAnalyzing = false;
+    btn.disabled = false;
+    btn.innerHTML = 'Analysér →';
+  }
+}
+
+// ─── RENDER ───────────────────────────────────────────────────
+const PATTERN_DK = {
+  lack_of_clarity: 'Manglende klarhed',
+  lack_of_prioritization: 'Manglende prioritering',
+  lack_of_courage: 'Manglende mod',
+  lack_of_discipline: 'Manglende disciplin'
+};
+
+const Q_TYPES = ['Afklarende', 'Udfordrende', 'Handlingstvingede'];
+
+function scoreColor(v) {
+  if (v >= 4) return '#27ae60';
+  if (v >= 2.5) return '#c9a84c';
+  return '#c0392b';
+}
+
+function scoreBar(key, v) {
+  return `<div class="score-item">
+    <div class="score-meta">
+      <span class="score-key">${key}</span>
+      <span class="score-val">${v}/5</span>
+    </div>
+    <div class="score-bar">
+      <div class="score-fill" style="width:${(v/5)*100}%;background:${scoreColor(v)}"></div>
+    </div>
+  </div>`;
+}
+
+function esc(str) {
+  return String(str)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#39;');
+}
+
+function renderResults(r) {
+  const panel = document.getElementById('resultsPanel');
+  const flags = r.flags && r.flags.length > 0
+    ? r.flags.map(f => `<div class="flag">${esc(f)}</div>`).join('')
+    : '<div class="no-flags">Ingen flags identificeret</div>';
+
+  panel.innerHTML = `
+    <div class="card fade-up">
+      <div class="card-label">Dominerende mønster</div>
+      <div class="dominant-card">
+        <div>
+          <div class="dominant-sublabel">Primær kategori</div>
+          <div class="dominant-value">${esc(PATTERN_DK[r.dominant_pattern] || r.dominant_pattern)}</div>
+        </div>
+        <div class="phase-tag">${esc(r.phase || currentPhase)}</div>
+      </div>
+    </div>
+
+    <div class="card fade-up" style="animation-delay:.04s">
+      <div class="card-label">Scores · 0–5</div>
+      <div class="scores-grid">
+        ${Object.entries(r.scores).map(([k,v]) => scoreBar(k, v)).join('')}
+      </div>
+    </div>
+
+    <div class="card fade-up" style="animation-delay:.08s">
+      <div class="card-label">Flags</div>
+      <div class="flags-row">${flags}</div>
+    </div>
+
+    <div class="card fade-up" style="animation-delay:.12s">
+      <div class="card-label">Arbejdsdiagnose</div>
+      <div class="diagnosis-text">${esc(r.working_diagnosis)}</div>
+    </div>
+
+    <div class="card fade-up" style="animation-delay:.16s">
+      <div class="card-label">Opfølgningsspørgsmål</div>
+      <div class="q-list">
+        ${r.follow_up_questions.map((q, i) => `
+          <div class="q-row">
+            <div class="q-type">${Q_TYPES[i]}</div>
+            <div class="q-text">${esc(q)}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="card fade-up" style="animation-delay:.20s">
+      <div class="card-label">Coach-linje</div>
+      <div class="coach-line-text" id="coachLine">${esc(r.coach_line)}</div>
+      <button class="copy-btn" onclick="copyEl('coachLine', this)">Kopiér</button>
+    </div>
+
+    <div class="card fade-up" style="animation-delay:.24s">
+      <div class="card-label">Next best question</div>
+      <div class="nbq-text" id="nbqText">${esc(r.next_best_question)}</div>
+      <button class="copy-btn" onclick="copyEl('nbqText', this)">Kopiér</button>
+    </div>
+  `;
+}
+
+function showLoading() {
+  document.getElementById('resultsPanel').innerHTML = `
+    <div class="card">
+      <div class="result-empty" style="opacity:0.4">
+        <div class="result-empty-glyph" style="animation:blink 1s ease-in-out infinite">◈</div>
+        <div class="result-empty-text">Analyserer…</div>
+      </div>
+    </div>`;
+}
+
+function showError(msg) {
+  document.getElementById('resultsPanel').innerHTML = `
+    <div class="card fade-up">
+      <div class="card-label">Fejl</div>
+      <div class="error-box">${esc(msg)}<br><br>
+        Tjek din API-nøgle via knappen i headeren.
+      </div>
+    </div>`;
+}
+
+// ─── HISTORY ──────────────────────────────────────────────────
+function updateHistory() {
+  const list = document.getElementById('historyList');
+  if (!sessionHistory.length) {
+    list.innerHTML = '<div class="history-empty">Ingen historik endnu.</div>';
+    return;
+  }
+  list.innerHTML = [...sessionHistory].reverse().map((h, ri) => {
+    const idx = sessionHistory.length - ri;
+    const short = h.result.dominant_pattern.replace('lack_of_', '');
+    return `<div class="history-item" onclick="reloadEntry(${idx-1})">
+      <div class="history-tag">#${idx} · ${short}</div>
+      <div class="history-text">${esc(h.input)}</div>
+    </div>`;
+  }).join('');
+}
+
+function reloadEntry(idx) {
+  const h = sessionHistory[idx];
+  renderResults(h.result);
+  document.getElementById('clientInput').value = h.input;
+  document.querySelectorAll('.phase-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.phase === h.phase);
+  });
+  currentPhase = h.phase;
+}
+
+// ─── UTILS ────────────────────────────────────────────────────
+function copyEl(id, btn) {
+  const text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Kopieret ✓';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Kopiér'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+function clearSession() {
+  if (sessionHistory.length && !confirm('Ryd session og start forfra?')) return;
+  sessionHistory = [];
+  sessionCount++;
+  document.getElementById('sessionBadge').textContent = `Session #${sessionCount}`;
+  updateHistory();
+  document.getElementById('resultsPanel').innerHTML = `
+    <div class="card fade-up">
+      <div class="result-empty">
+        <div class="result-empty-glyph">◈</div>
+        <div class="result-empty-text">Ny session klar</div>
+      </div>
+    </div>`;
+}
+
+function exportSession() {
+  if (!sessionHistory.length) return;
+  const payload = { exported: new Date().toISOString(), session: sessionCount, entries: sessionHistory };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = Object.assign(document.createElement('a'), {
+    href: URL.createObjectURL(blob),
+    download: `coaching-session-${new Date().toISOString().slice(0,10)}.json`
+  });
+  a.click();
+}
+
+// ─── KEYBOARD ─────────────────────────────────────────────────
+document.getElementById('clientInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) runAnalysis();
+});
+
+// ─── BOOT ─────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
